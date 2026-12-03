@@ -4,9 +4,22 @@
   "version": "0.1.0",
   "description": "Chat with Claude Code inside Chrome: operates and debugs the tab and all its frames (dev/staging).",
   "minimum_chrome_version": "119",
-  "permissions": ["sidePanel", "tabs", "scripting", "storage", "webNavigation", "activeTab"],
-  "host_permissions": ["http://localhost/*", "http://127.0.0.1/*"],
-  "optional_host_permissions": ["http://*/*", "https://*/*"],
+  "permissions": [
+    "sidePanel",
+    "tabs",
+    "scripting",
+    "storage",
+    "webNavigation",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
   "background": {
     "service_worker": "background.js",
     "type": "module"
@@ -19,17 +32,29 @@
   },
   "content_scripts": [
     {
-      "matches": ["http://localhost/*", "http://127.0.0.1/*"],
-      "js": ["content-main.js"],
+      "matches": [
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "content-main.js"
+      ],
       "world": "MAIN",
       "run_at": "document_start",
       "all_frames": true,
       "match_about_blank": true
     },
     {
-      "matches": ["http://localhost/*", "http://127.0.0.1/*"],
-      "js": ["content-bridge.js"],
-      "css": ["page.css"],
+      "matches": [
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "content-bridge.js"
+      ],
+      "css": [
+        "page.css"
+      ],
       "run_at": "document_start",
       "all_frames": true,
       "match_about_blank": true
