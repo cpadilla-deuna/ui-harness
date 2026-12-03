@@ -2,7 +2,7 @@
 // run on the tab (all its frames) through the service worker.
 
 import { useCallback, useRef, useState } from "react";
-import { Composer } from "./Composer";
+import { Composer, type ComposerHandle } from "./Composer";
 import { HistoryPane } from "./HistoryPane";
 import { MessageList } from "./MessageList";
 import { ModelPicker } from "./ModelPicker";
@@ -52,7 +52,8 @@ export function Panel({ initialSettings }: { initialSettings: Settings }) {
     onModelChange: (model) => void saveSettings({ model: model ?? "" }).then(setSettings),
     execute,
   });
-  const tools = usePanelTools(target?.tabId);
+  const composer = useRef<ComposerHandle>(null);
+  const tools = usePanelTools(target?.tabId, (item) => composer.current?.attach(item));
 
   return (
     <section className="uih-panel uih-panel-side" aria-label="Chat con Claude">
@@ -134,18 +135,16 @@ export function Panel({ initialSettings }: { initialSettings: Settings }) {
       {tools.error && <p className="uih-msg error">{tools.error}</p>}
 
       <Composer
+        ref={composer}
         busy={chat.busy}
-        onSend={(text, images) =>
+        onSend={(text, images, display) =>
           chat.send(
-            tools.compose(
-              text || (images.length ? "See the attached image(s)." : "What do you see on this tab?"),
-            ),
+            text || (images.length ? "See the attached image(s)." : "What do you see on this tab?"),
             images,
+            display || undefined,
           )
         }
         onStop={chat.interrupt}
-        attachments={tools.attachments}
-        onRemoveAttachment={tools.removeAttachment}
         toolbar={
           <>
             <button

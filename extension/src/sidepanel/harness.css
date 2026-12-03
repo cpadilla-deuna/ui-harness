@@ -234,19 +234,27 @@
   padding: 10px;
   border-top: 1px solid var(--uih-border);
 }
-.uih-composer textarea {
+.uih-composer .uih-editor {
   flex: 1;
-  resize: none;
+  min-width: 0;
   max-height: 120px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   border: 1px solid var(--uih-border);
   border-radius: 10px;
   padding: 8px 10px;
   background: var(--uih-bg);
   color: inherit;
   font: inherit;
-  field-sizing: content;
+  line-height: 1.5;
 }
-.uih-composer textarea:focus {
+.uih-editor:empty::before {
+  content: attr(data-placeholder);
+  color: var(--uih-muted);
+  pointer-events: none;
+}
+.uih-composer .uih-editor:focus {
   outline: 2px solid var(--uih-accent);
   outline-offset: -1px;
 }
@@ -472,4 +480,22 @@
 }
 .uih-notice span {
   flex: 1;
+}
+
+.uih-chip-inline {
+  display: inline-block;
+  max-width: 160px;
+  margin: 0 1px;
+  padding: 0 8px;
+  border: 1px solid color-mix(in srgb, var(--uih-accent) 45%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--uih-accent) 16%, transparent);
+  font-size: 12px;
+  line-height: 1.5;
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: none;
+  cursor: default;
 }

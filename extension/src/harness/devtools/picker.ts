@@ -105,7 +105,14 @@ async function describePicked(el: HTMLElement): Promise<PickedElement> {
   ].filter(Boolean);
   return {
     ref,
-    label: `${describeNode(el)}${text ? ` "${clip(text, 24)}"` : ""}`,
+    label: shortLabel(el, text, chain[0]),
     context: `[selected element: ${parts.join(" · ")}]`,
   };
+}
+
+/** Short chip name: "<section> Datos de envío…", or "<button> SubmitButton" without text. */
+function shortLabel(el: HTMLElement, text: string, component?: string): string {
+  const tag = `<${el.tagName.toLowerCase()}>`;
+  if (text) return `${tag} ${text.length > 20 ? `${text.slice(0, 20).trimEnd()}…` : text}`;
+  return component ? `${tag} ${component}` : tag;
 }

@@ -7,14 +7,13 @@ import type { Attachment } from "../shared/types";
 import type { PickValue, TraceValue } from "../shared/protocol";
 import { ask } from "./transport";
 
-export function usePanelTools(tabId?: number) {
-  const [attachments, setAttachments] = useState<Attachment[]>([]);
+/** `onAttach` receives picked elements / traces: the composer places them inline in the draft. */
+export function usePanelTools(tabId: number | undefined, onAttach: (item: Attachment) => void) {
   const [picking, setPicking] = useState(false);
   const [recording, setRecording] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const attach = (item: Attachment) =>
-    setAttachments((xs) => [...xs.filter((x) => x.id !== item.id), item]);
+  const attach = onAttach;
 
   async function pick() {
     if (!tabId) return;
@@ -52,21 +51,12 @@ export function usePanelTools(tabId?: number) {
     }
   }
 
-  /** Final message text with the attachments; consumes them. */
-  function compose(text: string): string {
-    const context = attachments.map((a) => a.context);
-    setAttachments([]);
-    return [text, ...context].filter(Boolean).join("\n\n");
-  }
 
   return {
-    attachments,
-    removeAttachment: (id: string) => setAttachments((xs) => xs.filter((x) => x.id !== id)),
     picking,
     pick,
     recording,
     toggleRecording,
-    compose,
     error,
   };
 }

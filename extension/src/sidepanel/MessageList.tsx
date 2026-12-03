@@ -35,7 +35,7 @@ export function MessageList({ items, busy }: Props) {
                     ))}
                   </div>
                 )}
-                {item.text}
+                {item.kind === "user" ? <WithChips text={item.text} /> : item.text}
               </>
             )}
           </div>
@@ -71,4 +71,21 @@ function TypingIndicator() {
 function toolPreview(input: ToolInput): string {
   const first = Object.values(input)[0];
   return first == null ? "" : String(first);
+}
+
+/** User text with `\uE000label\uE001` markers (picked elements) drawn as chips. */
+function WithChips({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/\uE000(.*?)\uE001/).map((part, i) =>
+        i % 2 ? (
+          <span key={i} className="uih-chip-inline" title={part}>
+            ◎ {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
 }

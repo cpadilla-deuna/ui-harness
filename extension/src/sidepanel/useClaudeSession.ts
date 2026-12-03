@@ -114,8 +114,9 @@ export function useClaudeSession(options: ClaudeSessionOptions) {
     await client.sendBrowserResult({ id, callId, result }).catch(() => {});
   }
 
-  async function send(text: string, images: BrowserImage[] = []) {
-    append({ kind: "user", text, images });
+  /** `display` is what the chat shows when it differs from what Claude receives. */
+  async function send(text: string, images: BrowserImage[] = [], display = text) {
+    append({ kind: "user", text: display, images });
     setBusy(true);
     try {
       session.current ??= start();
