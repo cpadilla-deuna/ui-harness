@@ -94,6 +94,9 @@ Closing the panel ends the Claude session. Stop the server with `Ctrl+C`.
 
 ## Update
 
+In the panel: ⚙ → **Check for updates** compares your version with the latest tag on
+GitHub and shows the commands below. It never installs anything by itself.
+
 ```bash
 bun add -g github:cpadilla-deuna/ui-harness#v0.1.1   # or `bun add -d` in the project
 ui-harness install-extension                                                # overwrites the copy

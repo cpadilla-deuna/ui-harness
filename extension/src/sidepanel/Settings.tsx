@@ -1,10 +1,16 @@
 // Panel settings: session server (discovered on ports 11000+), Claude's cwd,
 // extra redaction and the sites (outside localhost) where the harness is injected.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { errorMessage } from "../shared/errors";
 import type { AboutInfo } from "../shared/types";
 import { saveSettings, type Settings } from "../shared/settings";
+import { UPDATE_COMMANDS, checkForUpdate, type UpdateInfo } from "../shared/update";
+import {
+  hasCapturePermission,
+  requestCapturePermission,
+  revokeCapturePermission,
+} from "./capturePermission";
 import { ServerPicker } from "./ServerPicker";
 import { ask } from "./transport";
 import type { Target } from "./useTarget";
@@ -17,12 +23,43 @@ type Props = {
 
 export function SettingsPane({ settings, target, onChange }: Props) {
   const [note, setNote] = useState<string | null>(null);
+  const [captureAll, setCaptureAll] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [update, setUpdate] = useState<UpdateInfo | null>(null);
 
-  const update = async (patch: Partial<Settings>) => onChange(await saveSettings(patch));
+  useEffect(() => {
+    void hasCapturePermission().then(setCaptureAll);
+  }, []);
+
+  async function toggleCapture() {
+    setNote(null);
+    try {
+      const ok = captureAll ? await revokeCapturePermission() : await requestCapturePermission();
+      setCaptureAll(ok);
+      if (!captureAll && !ok) setNote("Permission denied.");
+    } catch (err) {
+      setNote(errorMessage(err));
+    }
+  }
+
+  async function checkUpdates() {
+    setNote(null);
+    setChecking(true);
+    try {
+      setUpdate(await checkForUpdate());
+    } catch (err) {
+      setUpdate(null);
+      setNote(errorMessage(err));
+    } finally {
+      setChecking(false);
+    }
+  }
+
+  const updateSettings = async (patch: Partial<Settings>) => onChange(await saveSettings(patch));
 
   // Picking an instance also clears the cwd: the repo is the one it reports.
   async function selectServer(info: AboutInfo) {
-    await update({ serverUrl: info.url, cwd: "" });
+    await updateSettings({ serverUrl: info.url, cwd: "" });
     setNote(`Server: ${info.cwd}`);
   }
 
@@ -57,7 +94,7 @@ export function SettingsPane({ settings, target, onChange }: Props) {
         Session server
         <input
           value={settings.serverUrl}
-          onChange={(e) => void update({ serverUrl: e.target.value.trim() })}
+          onChange={(e) => void updateSettings({ serverUrl: e.target.value.trim() })}
           placeholder="http://127.0.0.1:11000"
         />
       </label>
@@ -65,7 +102,7 @@ export function SettingsPane({ settings, target, onChange }: Props) {
         Repo directory (Claude's cwd)
         <input
           value={settings.cwd}
-          onChange={(e) => void update({ cwd: e.target.value })}
+          onChange={(e) => void updateSettings({ cwd: e.target.value })}
           placeholder="(the server's)"
         />
       </label>
@@ -73,7 +110,7 @@ export function SettingsPane({ settings, target, onChange }: Props) {
         Extra keys to redact (comma-separated)
         <input
           value={settings.redactKeys}
-          onChange={(e) => void update({ redactKeys: e.target.value })}
+          onChange={(e) => void updateSettings({ redactKeys: e.target.value })}
           placeholder="merchantId, accountNumber"
         />
       </label>
@@ -92,6 +129,40 @@ export function SettingsPane({ settings, target, onChange }: Props) {
         <button className="uih-tool-btn" onClick={() => void allowCurrentSite()}>
           + Enable this site
         </button>
+      </div>
+
+      <div className="uih-settings-origins">
+        <span>Screenshots</span>
+        <small>
+          Chrome only lets the extension capture a tab with access to all sites, or right after you
+          click its icon on that tab.
+        </small>
+        <button
+          className="uih-tool-btn"
+          aria-pressed={captureAll}
+          onClick={() => void toggleCapture()}
+        >
+          {captureAll ? "Revoke screenshot access (all sites)" : "Allow screenshots (all sites)"}
+        </button>
+      </div>
+
+      <div className="uih-settings-origins">
+        <span>Version {chrome.runtime.getManifest().version}</span>
+        <button className="uih-tool-btn" disabled={checking} onClick={() => void checkUpdates()}>
+          {checking ? "Checking…" : "Check for updates"}
+        </button>
+        {update && !update.updateAvailable && <small>Up to date ({update.current}).</small>}
+        {update?.updateAvailable && (
+          <>
+            <small>
+              New version {update.latest} available. In a terminal, then reload the extension in
+              chrome://extensions and restart the server:
+            </small>
+            <code className="uih-update-cmd">
+              {UPDATE_COMMANDS.map((c) => c.replace("{version}", update.latest)).join("\n")}
+            </code>
+          </>
+        )}
       </div>
 
       {note && <small className="uih-settings-note">{note}</small>}

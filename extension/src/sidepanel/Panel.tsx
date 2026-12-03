@@ -3,10 +3,13 @@
 
 import { useCallback, useRef, useState } from "react";
 import { Composer } from "./Composer";
+import { HistoryPane } from "./HistoryPane";
 import { MessageList } from "./MessageList";
 import { ModelPicker } from "./ModelPicker";
 import type { BrowserOutput } from "../shared/types";
 import { useClaudeSession, type BrowserExecutor } from "./useClaudeSession";
+import { errorMessage } from "../shared/errors";
+import { isCaptureDenied, requestCapturePermission } from "./capturePermission";
 import { saveSettings, type Settings } from "../shared/settings";
 import { SettingsPane } from "./Settings";
 import { ask } from "./transport";
@@ -16,18 +19,29 @@ import { useTarget, type Target } from "./useTarget";
 export function Panel({ initialSettings }: { initialSettings: Settings }) {
   const [settings, setSettings] = useState(initialSettings);
   const [showSettings, setShowSettings] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const { target, pin } = useTarget();
 
   // The executor lives as long as the session: it reads the current tab when called.
   const targetRef = useRef<Target | null>(target);
   targetRef.current = target;
 
+  // Set when Chrome refused a screenshot: the panel offers the permission in the chat.
+  const [captureDenied, setCaptureDenied] = useState(false);
+
   const execute = useCallback<BrowserExecutor>((tool, args) => {
     const tabId = targetRef.current?.tabId;
     if (tabId === undefined)
       return Promise.reject(new Error("No tab selected in the panel."));
-    return ask<BrowserOutput>({ type: "tool", tabId, tool, args });
+    return ask<BrowserOutput>({ type: "tool", tabId, tool, args }).catch((err: unknown) => {
+      if (isCaptureDenied(errorMessage(err))) setCaptureDenied(true);
+      throw err;
+    });
   }, []);
+
+  async function allowCapture() {
+    if (await requestCapturePermission().catch(() => false)) setCaptureDenied(false);
+  }
 
   const chat = useClaudeSession({
     baseUrl: settings.serverUrl,
@@ -58,6 +72,24 @@ export function Panel({ initialSettings }: { initialSettings: Settings }) {
         />
         <button
           className="uih-icon"
+          onClick={chat.reset}
+          disabled={chat.items.length === 0 && !chat.busy}
+          aria-label="New session"
+          title="New session"
+        >
+          +
+        </button>
+        <button
+          className="uih-icon"
+          onClick={() => setShowHistory((v) => !v)}
+          aria-label="Past sessions"
+          aria-pressed={showHistory}
+          title="Past sessions"
+        >
+          ⟲
+        </button>
+        <button
+          className="uih-icon"
           onClick={() => setShowSettings((v) => !v)}
           aria-label="Settings"
           aria-pressed={showSettings}
@@ -73,17 +105,44 @@ export function Panel({ initialSettings }: { initialSettings: Settings }) {
         </button>
       </div>
 
+      {showHistory && (
+        <HistoryPane
+          load={chat.history}
+          onPick={chat.resume}
+          onDone={() => setShowHistory(false)}
+        />
+      )}
+
       {showSettings && (
         <SettingsPane settings={settings} target={target} onChange={setSettings} />
       )}
 
       <MessageList items={chat.items} busy={chat.busy} />
 
+      {captureDenied && (
+        <div className="uih-notice" role="alert">
+          <span>
+            Chrome blocked the screenshot: the extension has no access to this tab. Allow it once
+            (revocable in ⚙) and ask again.
+          </span>
+          <button className="uih-tool-btn" onClick={() => void allowCapture()}>
+            Allow screenshots
+          </button>
+        </div>
+      )}
+
       {tools.error && <p className="uih-msg error">{tools.error}</p>}
 
       <Composer
         busy={chat.busy}
-        onSend={(text) => chat.send(tools.compose(text || "What do you see on this tab?"))}
+        onSend={(text, images) =>
+          chat.send(
+            tools.compose(
+              text || (images.length ? "See the attached image(s)." : "What do you see on this tab?"),
+            ),
+            images,
+          )
+        }
         onStop={chat.interrupt}
         attachments={tools.attachments}
         onRemoveAttachment={tools.removeAttachment}

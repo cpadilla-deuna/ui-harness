@@ -18,11 +18,12 @@ export async function captureTab(tabId: number, ref?: string): Promise<BrowserOu
 
   const dataUrl = await chrome.tabs
     .captureVisibleTab(tab.windowId, { format: "jpeg", quality: QUALITY })
-    .catch((err: unknown) => {
+    .catch(async (err: unknown) => {
       // captureVisibleTab requires activeTab (granted when opening the panel from the
-      // extension icon) or <all_urls>.
+      // extension icon) or <all_urls>. Report what is granted to make this diagnosable.
+      const allUrls = await chrome.permissions.contains({ origins: ["<all_urls>"] }).catch(() => false);
       throw new Error(
-        `Could not capture the tab (${String(err)}). Open the panel from the extension icon on that tab and retry.`,
+        `Could not capture the tab (${String(err)}). tab=${tab.url ?? "?"}, <all_urls> granted=${allUrls}. Allow screenshots in the panel settings (⚙), or click the extension icon on that tab and retry.`,
       );
     });
 

@@ -1,5 +1,8 @@
 import type {
   ActionSpec,
+  BrowserImage,
+  ChatItem,
+  HistoryEntry,
   BrowserResult,
   ModelOption,
   ServerEventHandlers,
@@ -18,6 +21,8 @@ export type NewSession = {
   client?: SessionClient;
   /** Model id or alias; undefined uses the CLI's default. */
   model?: string;
+  /** Claude Code session id to continue; `cwd` must be the one it was created with. */
+  resume?: string;
 };
 
 export interface BrowserResultParams {
@@ -36,11 +41,17 @@ export function createClient(baseUrl: string) {
   const sessionUrl = (id: string) => `${baseUrl}/sessions/${id}`;
 
   return {
-    createSession: ({ cwd, actions = [], client, model }: NewSession = {}) =>
+    createSession: ({ cwd, actions = [], client, model, resume }: NewSession = {}) =>
       request<{ id: string }>(`${baseUrl}/sessions`, {
         method: "POST",
-        body: { cwd, actions, client, model },
+        body: { cwd, actions, client, model, resume },
       }),
+
+    /** Past extension sessions, newest first. */
+    listHistory: () => request<HistoryEntry[]>(`${baseUrl}/history`, { method: "GET" }),
+
+    historyItems: (sessionId: string) =>
+      request<ChatItem[]>(`${baseUrl}/history/${sessionId}`, { method: "GET" }),
 
     /** Models this server can run (it may start a `claude` process to find out). */
     listModels: () => request<ModelOption[]>(`${baseUrl}/models`, { method: "GET" }),
@@ -52,8 +63,8 @@ export function createClient(baseUrl: string) {
         body: { model: model ?? "" },
       }),
 
-    sendMessage: (id: string, text: string) =>
-      request(`${sessionUrl(id)}/messages`, { method: "POST", body: { text } }),
+    sendMessage: (id: string, text: string, images: BrowserImage[] = []) =>
+      request(`${sessionUrl(id)}/messages`, { method: "POST", body: { text, images } }),
 
     sendBrowserResult: ({ id, callId, result }: BrowserResultParams) =>
       request(`${sessionUrl(id)}/browser/${callId}`, { method: "POST", body: result }),

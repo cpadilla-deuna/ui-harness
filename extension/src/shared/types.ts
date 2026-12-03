@@ -97,9 +97,21 @@ export type ModelOption = {
   description: string;
 };
 
+/** Max images per message, and max base64 size of each (the API caps at 5 MB). */
+export const MAX_MESSAGE_IMAGES = 5;
+export const MAX_IMAGE_BASE64_BYTES = 5_000_000;
+
 export type ChatItem =
-  | { kind: "user" | "assistant" | "info" | "error"; text: string }
+  | { kind: "user" | "assistant" | "info" | "error"; text: string; images?: BrowserImage[] }
   | { kind: "tool"; name: string; input: ToolInput };
+
+/** A past extension session the server can resume (see server/history.ts). */
+export type HistoryEntry = {
+  sessionId: string;
+  cwd: string;
+  title: string;
+  lastModified: number;
+};
 
 /** Payloads of the SSE events emitted by the server (see ../index.tsx). */
 export type ServerEvents = {

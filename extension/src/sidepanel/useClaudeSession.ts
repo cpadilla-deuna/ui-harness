@@ -3,10 +3,12 @@ import { createClient } from "../shared/api";
 import { errorMessage } from "../shared/errors";
 import type {
   ActionSpec,
+  BrowserImage,
   BrowserOutput,
   BrowserResult,
   BrowserTool,
   ChatItem,
+  HistoryEntry,
   ModelOption,
   ServerEvents,
   SessionClient,
@@ -59,6 +61,8 @@ export function useClaudeSession(options: ClaudeSessionOptions) {
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
   const loadingModels = useRef(false);
+  // Set by `resume`: the next session continues that one instead of starting fresh.
+  const resumeRef = useRef<HistoryEntry | null>(null);
 
   const append = (item: ChatItem) => setItems((xs) => [...xs, item]);
   const fail = (text: string) => {
@@ -68,8 +72,11 @@ export function useClaudeSession(options: ClaudeSessionOptions) {
 
   async function start(): Promise<Session> {
     const specs = toActionSpecs(optionsRef.current.actions ?? {});
+    const resume = resumeRef.current;
+    resumeRef.current = null;
     const { id } = await client.createSession({
-      cwd,
+      cwd: resume?.cwd ?? cwd,
+      resume: resume?.sessionId,
       actions: specs,
       client: sessionClient,
       model: selectedRef.current,
@@ -107,13 +114,13 @@ export function useClaudeSession(options: ClaudeSessionOptions) {
     await client.sendBrowserResult({ id, callId, result }).catch(() => {});
   }
 
-  async function send(text: string) {
-    append({ kind: "user", text });
+  async function send(text: string, images: BrowserImage[] = []) {
+    append({ kind: "user", text, images });
     setBusy(true);
     try {
       session.current ??= start();
       const { id } = await session.current;
-      await client.sendMessage(id, text);
+      await client.sendMessage(id, text, images);
     } catch (err) {
       session.current = null;
       fail(errorMessage(err));
@@ -156,6 +163,29 @@ export function useClaudeSession(options: ClaudeSessionOptions) {
     }
   }
 
+  /** Drops the current session and conversation; the next message starts a new one. */
+  function reset() {
+    resumeRef.current = null;
+    const current = session.current;
+    session.current = null;
+    setItems([]);
+    setBusy(false);
+    current
+      ?.then(({ id, es }) => {
+        es.close();
+        return client.closeSession(id);
+      })
+      .catch(() => {});
+  }
+
+  /** Loads a past session; the next message continues it. */
+  async function resume(entry: HistoryEntry): Promise<void> {
+    const past = await client.historyItems(entry.sessionId);
+    reset();
+    setItems(past);
+    resumeRef.current = entry;
+  }
+
   // Close the `claude` process on unmount or when the server changes. `pagehide`
   // covers what unmounting does not: closing the tab, reloading it, or closing
   // the extension panel (the DELETE with keepalive outlives the document).
@@ -189,6 +219,9 @@ export function useClaudeSession(options: ClaudeSessionOptions) {
     busy,
     model,
     send,
+    reset,
+    resume,
+    history: () => client.listHistory(),
     interrupt,
     models,
     modelsError,

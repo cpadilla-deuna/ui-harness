@@ -135,3 +135,19 @@ body,
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.uih-history { max-height: 40vh; overflow-y: auto; display: flex; flex-direction: column; border-bottom: 1px solid rgba(128, 128, 128, 0.3); }
+.uih-history-item { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 8px 12px; background: none; border: 0; border-bottom: 1px solid rgba(128, 128, 128, 0.15); color: inherit; font: inherit; cursor: pointer; }
+.uih-history-item:hover { background: rgba(128, 128, 128, 0.12); }
+.uih-history-item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uih-history-item small { opacity: 0.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.uih-update-cmd {
+  display: block;
+  white-space: pre-wrap;
+  user-select: all;
+  font-size: 11px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(127, 127, 127, 0.15);
+}

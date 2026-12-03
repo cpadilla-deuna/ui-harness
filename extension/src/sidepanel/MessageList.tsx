@@ -1,4 +1,7 @@
+import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { useEffect, useRef } from "react";
+import { imageSrc } from "./images";
 import { BROWSER_TOOL_PREFIX, type ChatItem, type ToolInput } from "../shared/types";
 
 type Props = { items: ChatItem[]; busy: boolean };
@@ -20,8 +23,21 @@ export function MessageList({ items, busy }: Props) {
         item.kind === "tool" ? (
           <ToolCall key={i} name={item.name} input={item.input} />
         ) : (
-          <div key={i} className={`uih-msg ${item.kind}`}>
-            {item.text}
+          <div key={i} className={`uih-msg ${item.kind}${item.kind === "assistant" ? " uih-md" : ""}`}>
+            {item.kind === "assistant" ? (
+              <Markdown remarkPlugins={[remarkGfm]}>{item.text}</Markdown>
+            ) : (
+              <>
+                {item.kind === "user" && item.images && item.images.length > 0 && (
+                  <div className="uih-msg-images">
+                    {item.images.map((image, j) => (
+                      <img key={j} src={imageSrc(image)} alt={`Attached image ${j + 1}`} />
+                    ))}
+                  </div>
+                )}
+                {item.text}
+              </>
+            )}
           </div>
         ),
       )}

@@ -1,4 +1,5 @@
 import type { SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
+import type { BrowserImage } from "../extension/src/shared/types";
 
 type Waiter = (result: IteratorResult<SDKUserMessage>) => void;
 
@@ -11,8 +12,8 @@ export class MessageQueue implements AsyncIterable<SDKUserMessage> {
   private waiter?: Waiter;
   private closed = false;
 
-  push(text: string): void {
-    const message = toUserMessage(text);
+  push(text: string, images: BrowserImage[] = []): void {
+    const message = toUserMessage(text, images);
     if (this.waiter) {
       this.wake({ value: message, done: false });
       return;
@@ -42,10 +43,20 @@ export class MessageQueue implements AsyncIterable<SDKUserMessage> {
   }
 }
 
-function toUserMessage(text: string): SDKUserMessage {
+function toUserMessage(text: string, images: BrowserImage[]): SDKUserMessage {
+  const content =
+    images.length === 0
+      ? text
+      : [
+          ...images.map((image) => ({
+            type: "image" as const,
+            source: { type: "base64" as const, media_type: image.mimeType, data: image.data },
+          })),
+          { type: "text" as const, text },
+        ];
   return {
     type: "user",
-    message: { role: "user", content: text },
+    message: { role: "user", content },
     parent_tool_use_id: null,
   };
 }

@@ -1,9 +1,10 @@
 import { query, type Query, type SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import { dispatchIfHandled, type Handlers } from "../extension/src/shared/dispatch";
 import { errorMessage } from "../extension/src/shared/errors";
-import type { ActionSpec, BrowserResult, ServerEvents, SessionClient } from "../extension/src/shared/types";
+import type { ActionSpec, BrowserImage, BrowserResult, ServerEvents, SessionClient } from "../extension/src/shared/types";
 import { BrowserBridge } from "./browser-bridge";
 import { createBrowserServer, systemPrompt } from "./browser-tools";
+import { recordSession } from "./history";
 import { MessageQueue } from "./message-queue";
 import { claudePath } from "./models";
 
@@ -27,6 +28,8 @@ export interface SessionOptions {
   actions?: ActionSpec[];
   client?: SessionClient;
   model?: string;
+  /** Claude Code session id to continue (from the history). */
+  resume?: string;
 }
 
 /** A live `claude` process + its input queue + SSE subscribers. */
@@ -48,7 +51,7 @@ export class Session {
   readonly cwd: string;
   readonly client: SessionClient;
 
-  constructor({ cwd, actions = [], client = "page", model }: SessionOptions) {
+  constructor({ cwd, actions = [], client = "page", model, resume }: SessionOptions) {
     this.cwd = cwd;
     this.client = client;
     this.model = model;
@@ -56,7 +59,7 @@ export class Session {
       (call) => this.emit("browser_call", call),
       () => this.subscribers.size > 0,
     );
-    this.claude = this.startClaude(actions, model);
+    this.claude = this.startClaude(actions, model, resume);
     void this.consume();
   }
 
@@ -86,10 +89,10 @@ export class Session {
     };
   }
 
-  send(text: string): void {
+  send(text: string, images: BrowserImage[] = []): void {
     if (this.busy) this.emit("queued", { text });
     this.busy = true;
-    this.queue.push(text);
+    this.queue.push(text, images);
   }
 
   resolveBrowserCall(callId: string, result: BrowserResult): boolean {
@@ -117,7 +120,7 @@ export class Session {
     this.subscribers.clear();
   }
 
-  private startClaude(actions: ActionSpec[], model?: string): Query {
+  private startClaude(actions: ActionSpec[], model?: string, resume?: string): Query {
     return query({
       prompt: this.queue,
       options: {
@@ -125,6 +128,7 @@ export class Session {
         pathToClaudeCodeExecutable: claudePath,
         // Undefined: whatever the CLI is configured to use.
         model,
+        resume,
         // "default" asks permission for dangerous tools; "acceptEdits" accepts edits.
         permissionMode: "acceptEdits",
         // Loads CLAUDE.md, settings, skills, and MCP like the regular CLI.
@@ -139,6 +143,10 @@ export class Session {
           }),
         },
         allowedTools: ["mcp__browser__*"],
+        // The extension already provides console/network/DOM tools. Hide the user's own
+        // browser MCPs (inherited via settingSources) so Claude doesn't pick them and
+        // get denied in this non-interactive session.
+        disallowedTools: ["mcp__chrome-devtools__*"],
       },
     });
   }
@@ -173,6 +181,7 @@ export class Session {
     this.model = model;
     if (sessionId === this.sessionId) return;
     this.sessionId = sessionId;
+    if (this.client === "extension") recordSession(sessionId, this.cwd);
     this.emit("init", { sessionId, model });
   }
 

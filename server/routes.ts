@@ -1,8 +1,14 @@
 import { errorMessage } from "../extension/src/shared/errors";
-import type { SessionClient } from "../extension/src/shared/types";
+import {
+  MAX_IMAGE_BASE64_BYTES,
+  MAX_MESSAGE_IMAGES,
+  type BrowserImage,
+  type SessionClient,
+} from "../extension/src/shared/types";
 import type { AboutReader } from "./about";
 import { parseBrowserResult } from "./browser-bridge";
 import { parseActions } from "./browser-tools";
+import { historyCwd, historyItems, listHistory } from "./history";
 import { listModels } from "./models";
 import { Session } from "./session";
 import { sseResponse } from "./sse";
@@ -21,6 +27,28 @@ const optionalText = (value: unknown): string | undefined => {
   const text = typeof value === "string" ? value.trim() : "";
   return text || undefined;
 };
+
+const IMAGE_TYPES = new Set<string>(["image/png", "image/jpeg"]);
+
+/** Validates the images of a message; returns an error message when invalid. */
+function parseImages(value: unknown): BrowserImage[] | string {
+  if (value == null) return [];
+  if (!Array.isArray(value) || value.length > MAX_MESSAGE_IMAGES) {
+    return `\`images\` must be an array of at most ${MAX_MESSAGE_IMAGES}`;
+  }
+  const images: BrowserImage[] = [];
+  for (const item of value) {
+    const { data, mimeType } = (item ?? {}) as Record<string, unknown>;
+    if (typeof data !== "string" || !data || data.length > MAX_IMAGE_BASE64_BYTES) {
+      return "invalid or too large image";
+    }
+    if (typeof mimeType !== "string" || !IMAGE_TYPES.has(mimeType)) {
+      return "unsupported image type (png or jpeg)";
+    }
+    images.push({ data, mimeType: mimeType as BrowserImage["mimeType"] });
+  }
+  return images;
+}
 
 export interface RoutesOptions {
   sessions: Map<string, Session>;
@@ -69,12 +97,26 @@ export function createRoutes({ sessions, defaultCwd, about }: RoutesOptions) {
           actions: parseActions(body.actions),
           client,
           model: optionalText(body.model),
+          resume: optionalText(body.resume),
         });
         sessions.set(session.id, session);
         return json(
           { id: session.id, cwd: session.cwd, client: session.client, model: session.model },
           201,
         );
+      },
+    },
+
+    // Past sessions created by the extension (not the CLI's own).
+    "/history": {
+      GET: async () => json(await listHistory()),
+    },
+
+    "/history/:sessionId": {
+      GET: async (req: Bun.BunRequest<"/history/:sessionId">) => {
+        const cwd = await historyCwd(req.params.sessionId);
+        if (!cwd) return notFound("session not found in the history");
+        return json(await historyItems(req.params.sessionId, cwd));
       },
     },
 
@@ -92,10 +134,12 @@ export function createRoutes({ sessions, defaultCwd, about }: RoutesOptions) {
 
     "/sessions/:id/messages": {
       POST: withSession(async (session, req) => {
-        const { text } = await readJson(req);
+        const { text, images } = await readJson(req);
         const message = typeof text === "string" ? text.trim() : "";
-        if (!message) return json({ error: "missing `text`" }, 400);
-        session.send(message);
+        const parsed = parseImages(images);
+        if (typeof parsed === "string") return json({ error: parsed }, 400);
+        if (!message && parsed.length === 0) return json({ error: "missing `text`" }, 400);
+        session.send(message || "See the attached image(s).", parsed);
         return json({ queued: true }, 202);
       }),
     },
