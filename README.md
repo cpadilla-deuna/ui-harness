@@ -20,20 +20,20 @@ Two parts:
 | Bun ≥ 1.2 (the server does not run on Node) | `bun --version` | `curl -fsSL https://bun.sh/install \| bash`, then open a new terminal |
 | Claude Code, logged in | `claude --version` | see the [Claude Code docs](https://docs.claude.com/en/docs/claude-code), then run `claude` once and log in |
 | Chrome ≥ 119 | `chrome://version` | — |
-| Access to this GitHub repo | `git ls-remote git@github.com:cpadilla-deuna/ui-harness.git` lists refs | the repo is private: add an SSH key to your GitHub account (or run `gh auth login`) |
+| `git` | `git --version` | bun downloads the repo through GitHub; no account or key needed (the repo is public) |
 
 ## 2. Install the server
 
 Pick the **latest release tag** from
 [github.com/cpadilla-deuna/ui-harness/tags](https://github.com/cpadilla-deuna/ui-harness/tags)
-(`vX.Y.Z`). Always install a tag: tags include the built extension, `master` does not.
+(`vX.Y.Z`). Always install a tag: tags include the built extension, `main` does not.
 The examples below use `v0.1.0`; replace it.
 
 **Option A, global (recommended): the `ui-harness` command works from any project.**
 No `package.json` is needed, so it also works for non-JS repos.
 
 ```bash
-bun add -g git+ssh://git@github.com/cpadilla-deuna/ui-harness.git#v0.1.0
+bun add -g github:cpadilla-deuna/ui-harness#v0.1.0
 ui-harness --help          # if "command not found": add ~/.bun/bin to PATH (bun prints the line)
 ```
 
@@ -41,16 +41,13 @@ ui-harness --help          # if "command not found": add ~/.bun/bin to PATH (bun
 
 ```bash
 cd your-project
-bun add -d git+ssh://git@github.com/cpadilla-deuna/ui-harness.git#v0.1.0
+bun add -d github:cpadilla-deuna/ui-harness#v0.1.0
 bun run ui-harness --help
 ```
 
 With option B, run every command as `bun run ui-harness …`. **Do not use `bunx ui-harness`:**
 if the package is not installed, `bunx` downloads an unrelated package with the same name
 from the public npm registry.
-
-If the repo were public, `github:cpadilla-deuna/ui-harness#v0.1.0` also works as the
-install spec.
 
 ## 3. Install the Chrome extension (once)
 
@@ -98,7 +95,7 @@ Closing the panel ends the Claude session. Stop the server with `Ctrl+C`.
 ## Update
 
 ```bash
-bun add -g git+ssh://git@github.com/cpadilla-deuna/ui-harness.git#v0.1.1   # or `bun add -d` in the project
+bun add -g github:cpadilla-deuna/ui-harness#v0.1.1   # or `bun add -d` in the project
 ui-harness install-extension                                                # overwrites the copy
 ```
 
@@ -150,8 +147,8 @@ extra tools and known limits.
 |---|---|
 | `ui-harness: command not found` | `~/.bun/bin` is not on `PATH`; or you used option B (use `bun run ui-harness`) |
 | `error: Script not found "ui-harness"` | option B: run it inside the project where you ran `bun add -d` |
-| `Extension not built` | you installed `master`; install a `vX.Y.Z` tag |
-| `bun add` fails with a git or permission error | `git ls-remote git@github.com:cpadilla-deuna/ui-harness.git` must work; check your SSH key |
+| `Extension not built` | you installed `main`; install a `vX.Y.Z` tag |
+| `bun add` fails with a network error | check you can open `https://github.com/cpadilla-deuna/ui-harness` (VPN / proxy) |
 | `no commit matching "vX.Y.Z"` | the tag does not exist: check the [tags](https://github.com/cpadilla-deuna/ui-harness/tags) |
 | panel finds no servers | is the server running? `curl localhost:11000/about`; click **Search** again |
 | the extension does nothing on my page | only `localhost` / `127.0.0.1` by default: ⚙ → **Enable this site**; then reload the tab |
@@ -163,7 +160,7 @@ extra tools and known limits.
 ## Development
 
 ```bash
-git clone git@github.com:cpadilla-deuna/ui-harness.git && cd ui-harness
+git clone https://github.com/cpadilla-deuna/ui-harness.git && cd ui-harness
 bun install
 bun run build:ext                 # extension/dist (dev build)
 bun run index.tsx [cwd]           # server from source
@@ -187,11 +184,11 @@ the client-server contract.
 
 ### Release
 
-`dist` is gitignored on `master`; a release tag carries it.
+`dist` is gitignored on `main`; a release tag carries it.
 
 ```bash
 bun run release 0.1.1             # tests, minified build, version bump, tag v0.1.1 (no push)
-git push origin master v0.1.1
+git push origin main v0.1.1
 ```
 
 Review the tag before pushing, and never move a published tag: publish a new version.
