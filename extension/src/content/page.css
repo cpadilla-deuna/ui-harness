@@ -1,0 +1,29 @@
+/* Styles the extension injects into each frame: highlighting of Claude's actions
+   and the element picker overlay (same classes as harness.css). */
+
+[data-uih-flash] {
+  outline: 2px solid #d97757 !important;
+  outline-offset: 2px !important;
+  transition: outline-color 0.2s;
+}
+
+.uih-pick-box {
+  position: fixed;
+  z-index: 2147483001;
+  pointer-events: none;
+  background: rgb(217 119 87 / 0.15);
+  outline: 2px solid #d97757;
+  border-radius: 2px;
+}
+
+.uih-pick-tip {
+  position: fixed;
+  z-index: 2147483002;
+  pointer-events: none;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #1f1f1f;
+  color: #fff;
+  font: 12px/1.4 ui-monospace, monospace;
+  white-space: nowrap;
+}

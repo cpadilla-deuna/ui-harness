@@ -1,0 +1,47 @@
+{
+  "name": "ui-harness",
+  "module": "index.tsx",
+  "type": "module",
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/chrome": "^0.3.9",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "html-to-image": "1.11.13"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "^0.3.326",
+    "zod": "^4.6.7"
+  },
+  "scripts": {
+    "start": "bun run index.tsx",
+    "build:ext": "bun run extension/build.ts",
+    "test:ext": "node extension/e2e/run.mjs",
+    "release": "bun run scripts/release.ts"
+  },
+  "version": "0.1.0",
+  "description": "Chat with Claude Code inside a web app: Claude operates and debugs the UI (Chrome extension + sessions server).",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cpadilla-deuna/ui-harness.git"
+  },
+  "bin": {
+    "ui-harness": "./bin/cli.js"
+  },
+  "files": [
+    "bin",
+    "index.tsx",
+    "server",
+    "extension/dist",
+    "extension/src/shared"
+  ],
+  "engines": {
+    "bun": ">=1.2"
+  }
+}

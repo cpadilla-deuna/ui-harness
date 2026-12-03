@@ -1,0 +1,137 @@
+@import "./harness.css";
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+/* El panel ocupa todo el side panel: ni flotante ni con sombra. */
+.uih-panel.uih-panel-side {
+  position: static;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.uih-target {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--uih-border);
+  font-size: 12px;
+  color: var(--uih-muted);
+}
+.uih-target span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.uih-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--uih-border);
+  background: var(--uih-soft);
+  font-size: 12px;
+}
+.uih-settings label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--uih-muted);
+}
+.uih-settings input {
+  border: 1px solid var(--uih-border);
+  border-radius: 8px;
+  padding: 6px 8px;
+  background: var(--uih-bg);
+  color: var(--uih-fg);
+  font: inherit;
+}
+.uih-settings-origins {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--uih-muted);
+}
+.uih-settings-note {
+  color: var(--uih-muted);
+}
+
+/* Servers found on ports 11000+: one row per instance, labelled by its repo. */
+.uih-servers {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--uih-muted);
+}
+.uih-servers-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.uih-server {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 1px solid var(--uih-border);
+  border-radius: 8px;
+  background: var(--uih-bg);
+  color: var(--uih-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.uih-server:hover {
+  border-color: var(--uih-accent, #888);
+}
+.uih-server[aria-pressed="true"] {
+  border-color: var(--uih-accent, #888);
+  background: var(--uih-soft);
+}
+.uih-server-top {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.uih-server-top em {
+  font-style: normal;
+  color: var(--uih-muted);
+}
+.uih-server-top small {
+  margin-left: auto;
+  color: var(--uih-muted);
+}
+.uih-server-path,
+.uih-server-meta {
+  color: var(--uih-muted);
+  font-size: 11px;
+}
+/* The path tells instances apart: wrap it (2 lines) instead of cutting it. */
+.uih-server-path {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  word-break: break-all;
+}
+.uih-server-meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

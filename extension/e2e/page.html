@@ -1,0 +1,8 @@
+<!doctype html>
+<html><head><title>Test app</title></head>
+<body>
+  <h1>Checkout</h1>
+  <button id="pay" onclick="fetch('/api/pay',{method:'POST'}).then(()=>{document.getElementById('out').textContent='paid'})">Pay</button>
+  <p id="out">pending</p>
+  <iframe src="/widget.html" title="Payment widget" width="300" height="160"></iframe>
+</body></html>
