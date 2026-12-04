@@ -33,7 +33,7 @@ The examples below use `v0.1.0`; replace it.
 No `package.json` is needed, so it also works for non-JS repos.
 
 ```bash
-bun add -g github:cpadilla-deuna/ui-harness#v0.1.0
+bun add -g github:cpadilla-deuna/ui-harness#v0.3.0
 ui-harness --help          # if "command not found": add ~/.bun/bin to PATH (bun prints the line)
 ```
 
@@ -41,7 +41,7 @@ ui-harness --help          # if "command not found": add ~/.bun/bin to PATH (bun
 
 ```bash
 cd your-project
-bun add -d github:cpadilla-deuna/ui-harness#v0.1.0
+bun add -d github:cpadilla-deuna/ui-harness#v0.3.0
 bun run ui-harness --help
 ```
 
